@@ -24,3 +24,7 @@ Thumbs.db
 
 # Large data files (uncomment if you don't want to track CSVs)
 # *.csv
+
+# Saved model files (large binary files)
+saved_models/
+*.pkl

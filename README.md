@@ -1,6 +1,6 @@
 # Car Accident Severity Prediction
 
-A comprehensive data science project that analyzes traffic accident data to predict crash severity using exploratory data analysis (EDA), feature engineering, and dimensionality reduction techniques.
+A comprehensive data science project that analyzes traffic accident data to predict crash severity using exploratory data analysis (EDA), feature engineering, dimensionality reduction, and multiple classification models.
 
 ---
 
@@ -18,8 +18,13 @@ A comprehensive data science project that analyzes traffic accident data to pred
   - [5. Feature Engineering](#5-feature-engineering)
   - [6. Feature Reduction](#6-feature-reduction)
   - [7. Final Dataset Preparation](#7-final-dataset-preparation)
+  - [8. Normality Testing & Scaling](#8-normality-testing--scaling)
+  - [9. Model Training](#9-model-training)
+  - [10. Model Evaluation](#10-model-evaluation)
+- [Model Results](#model-results)
 - [Key Findings](#key-findings)
 - [Output Files](#output-files)
+- [Saved Models](#saved-models)
 - [Technologies Used](#technologies-used)
 - [License](#license)
 
@@ -64,11 +69,21 @@ The target variable `most_severe_injury` has 5 classes:
 
 ```
 datascience_project/
-├── car_accident_severity_prediction.ipynb   # Main analysis notebook (62 cells)
+├── car_accident_severity_prediction.ipynb   # Main analysis notebook (77 cells)
 ├── traffic_accidents.csv                    # Raw dataset
 ├── processed_data_correlation_reduced.csv   # Features after correlation-based reduction
 ├── processed_data_pca.csv                   # PCA-transformed features
 ├── processed_data_full.csv                  # Full cleaned dataset with engineered features
+├── scaler_weights.pkl                       # StandardScaler weights for numeric features
+├── log1p_transform_info.pkl                 # Log1p transformation metadata
+├── saved_models/                            # Trained model weights
+│   ├── logistic_regression_model.pkl
+│   ├── random_forest_model.pkl
+│   ├── decision_tree_model.pkl
+│   ├── knn_model.pkl
+│   ├── gradient_boosting_model.pkl
+│   ├── best_model_gradient_boosting.pkl
+│   └── preprocessing_pipeline.pkl
 ├── requirements.txt                         # Python dependencies
 ├── README.md                                # This file
 └── .gitignore                               # Git ignore rules
@@ -201,6 +216,56 @@ Created **12 new features**:
   - **Option 2**: PCA-transformed features (209,275 × 21)
 - Applied **80/20 stratified train-test split** (167,420 train / 41,855 test)
 
+### 8. Normality Testing & Scaling
+
+#### Normality Test (Before Scaling)
+- Analyzed skewness of 15 numeric features
+- Found **3 highly skewed features** (|skew| > 1):
+  - `injuries_total` (skew = 1.82)
+  - `environmental_risk_score` (skew = 1.29)
+  - `total_persons_involved` (skew = 1.30)
+
+#### Log1p Transformation + StandardScaler
+- Applied `log1p` transformation to highly skewed features before scaling
+- Applied `StandardScaler` to all 15 numeric features
+- Saved scaler weights (`scaler_weights.pkl`) for demo/inference
+
+#### Normality Test (After Scaling)
+- Highly skewed features reduced from **3 to 1**:
+  - `environmental_risk_score`: 1.29 → 0.43 (now approximately symmetric)
+  - `total_persons_involved`: 1.30 → 0.64 (now moderately skewed)
+  - `injuries_total`: 1.82 → 1.41 (improved but still skewed)
+
+### 9. Model Training
+
+Trained **5 classification models** with `class_weight='balanced'` where supported to handle class imbalance:
+
+| Model | Description |
+|---|---|
+| Logistic Regression | Linear baseline with balanced class weights |
+| Random Forest | Ensemble of 100 decision trees |
+| Decision Tree | Single tree with balanced weights |
+| K-Nearest Neighbors | Instance-based learning (k=7) |
+| Gradient Boosting | Sequential ensemble (100 estimators, lr=0.1) |
+
+### 10. Model Evaluation
+
+All models evaluated using Accuracy, Precision, Recall, F1-Score, Confusion Matrices, and Classification Reports.
+
+---
+
+## Model Results
+
+| Model | Train Acc | Test Acc | Precision | Recall | F1-Score |
+|---|---|---|---|---|---|
+| Logistic Regression | 0.8129 | 0.8122 | 0.8688 | 0.8122 | 0.8078 |
+| Random Forest | 1.0000 | 0.8909 | 0.8764 | 0.8909 | 0.8682 |
+| Decision Tree | 1.0000 | 0.8560 | 0.8568 | 0.8560 | 0.8564 |
+| KNN | 0.8816 | 0.8484 | 0.8083 | 0.8484 | 0.8235 |
+| **Gradient Boosting** | **0.8986** | **0.8937** | **0.8715** | **0.8937** | **0.8716** |
+
+**Best Model**: Gradient Boosting (F1-Score: 0.8716)
+
 ---
 
 ## Key Findings
@@ -211,6 +276,9 @@ Created **12 new features**:
 - **Crash types**: Rear-end crashes are most common; pedestrian and head-on crashes have highest fatality rates
 - **Feature correlations**: Strong correlations found between weather/lighting/surface conditions and their engineered risk scores, and between `crash_month` and `crash_month_extracted`
 - **Dimensionality**: PCA requires 21 of 32 features to capture 95% variance, indicating moderate feature redundancy
+- **Skewness**: 3 numeric features were highly skewed; log1p transformation reduced skewness in 2 of 3 features to acceptable levels
+- **Best model**: Gradient Boosting achieved the highest F1-Score (0.8716) with low overfitting (train-test gap: 0.005)
+- **Overfitting**: Random Forest and Decision Tree show high training accuracy (1.0) with larger generalization gaps, indicating overfitting
 
 ---
 
@@ -221,6 +289,22 @@ Created **12 new features**:
 | `processed_data_correlation_reduced.csv` | Features after removing highly correlated columns + target | 209,275 × 33 |
 | `processed_data_pca.csv` | PCA-transformed features + target | 209,275 × 22 |
 | `processed_data_full.csv` | Full cleaned dataset with all engineered features | 209,275 × 39 |
+| `scaler_weights.pkl` | StandardScaler fitted weights for numeric features | — |
+| `log1p_transform_info.pkl` | Log1p transform metadata (skewed features, feature lists) | — |
+
+---
+
+## Saved Models
+
+| File | Model | Size |
+|---|---|---|
+| `saved_models/logistic_regression_model.pkl` | Logistic Regression | 3 KB |
+| `saved_models/random_forest_model.pkl` | Random Forest (100 trees) | 339 MB |
+| `saved_models/decision_tree_model.pkl` | Decision Tree | 3.6 MB |
+| `saved_models/knn_model.pkl` | K-Nearest Neighbors (k=7) | 42 MB |
+| `saved_models/gradient_boosting_model.pkl` | Gradient Boosting (100 estimators) | 2 MB |
+| `saved_models/best_model_gradient_boosting.pkl` | Best model copy (Gradient Boosting) | 2 MB |
+| `saved_models/preprocessing_pipeline.pkl` | Full preprocessing pipeline info | 3 KB |
 
 ---
 
@@ -232,7 +316,8 @@ Created **12 new features**:
 - **Matplotlib** — Static visualizations
 - **Seaborn** — Statistical data visualization
 - **SciPy** — Statistical functions
-- **scikit-learn** — Label encoding, StandardScaler, PCA, train-test split
+- **scikit-learn** — Label encoding, StandardScaler, PCA, train-test split, classification models (Logistic Regression, Random Forest, Decision Tree, KNN, Gradient Boosting), evaluation metrics
+- **joblib** — Model serialization and persistence
 - **Jupyter Notebook** — Interactive development environment
 
 ---
